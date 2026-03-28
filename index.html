@@ -1,0 +1,442 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<title>Parle avec moi</title>
+<style>
+:root{--bg:#0d1117;--surface:#161b22;--s2:#21262d;--text:#e6edf3;--text2:#8b949e;--r:18px;}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent;touch-action:manipulation;}
+html,body{width:100%;height:100%;overflow:hidden;background:var(--bg);font-family:'Segoe UI',system-ui,sans-serif;}
+#app{display:flex;flex-direction:column;height:100dvh;width:100%;}
+#phrase-area{background:var(--surface);padding:10px 12px 8px;border-bottom:1px solid rgba(255,255,255,.06);flex-shrink:0;}
+#phrase-scroll{display:flex;gap:7px;min-height:64px;max-height:64px;overflow-x:auto;align-items:center;scrollbar-width:none;padding:2px 0;}
+#phrase-scroll::-webkit-scrollbar{display:none;}
+.empty-hint{color:var(--text2);font-size:.85rem;display:flex;align-items:center;gap:8px;padding:0 4px;}
+.empty-hint .eh-icon{font-size:1.7rem;}
+.p-chip{display:flex;flex-direction:column;align-items:center;background:var(--s2);border:2px solid rgba(255,255,255,.13);border-radius:13px;padding:5px 9px;gap:2px;cursor:pointer;flex-shrink:0;animation:chipIn .22s cubic-bezier(.34,1.56,.64,1);transition:transform .1s;}
+.p-chip:active{transform:scale(.84);}
+@keyframes chipIn{from{transform:scale(.4) translateY(14px);opacity:0}to{transform:scale(1);opacity:1}}
+.p-chip .ci{font-size:1.45rem;line-height:1;}
+.p-chip .ci-img{width:34px;height:34px;border-radius:50%;object-fit:cover;display:block;}
+.p-chip .cl{font-size:.57rem;font-weight:800;color:var(--text2);max-width:58px;text-align:center;line-height:1.2;}
+#phrase-btns{display:flex;gap:7px;margin-top:8px;}
+#btn-say{flex:1;border:none;border-radius:13px;padding:11px 14px;font-size:.92rem;font-weight:800;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:7px;background:linear-gradient(135deg,#1a6bcc,#2196f3);color:#fff;box-shadow:0 4px 18px rgba(33,150,243,.45);transition:transform .1s;}
+#btn-say:active{transform:scale(.95);}
+.xbtn{background:var(--s2);color:var(--text2);border:2px solid rgba(255,255,255,.08);border-radius:13px;padding:11px 15px;font-size:.95rem;font-weight:800;cursor:pointer;}
+.xbtn:active{background:#2d333b;}
+#cat-nav{display:flex;overflow-x:auto;background:var(--surface);border-bottom:1px solid rgba(255,255,255,.06);scrollbar-width:none;flex-shrink:0;}
+#cat-nav::-webkit-scrollbar{display:none;}
+.tab{flex-shrink:0;display:flex;flex-direction:column;align-items:center;gap:3px;padding:9px 14px 7px;cursor:pointer;border-bottom:3px solid transparent;color:var(--text2);font-size:.66rem;font-weight:800;transition:all .18s;white-space:nowrap;}
+.tab .ti{font-size:1.45rem;transition:transform .18s;}
+.tab.active{color:var(--text);border-bottom-color:#fff;}
+.tab.active .ti{transform:scale(1.2);}
+#grid-wrap{flex:1;overflow-y:auto;padding:11px 9px;scrollbar-width:thin;scrollbar-color:var(--s2) transparent;}
+#grid-wrap::-webkit-scrollbar{width:3px;}
+#grid-wrap::-webkit-scrollbar-thumb{background:var(--s2);border-radius:3px;}
+.sec-lbl{color:var(--text2);font-size:.65rem;font-weight:800;letter-spacing:.08em;text-transform:uppercase;margin:2px 2px 9px;display:flex;align-items:center;gap:7px;}
+.sec-lbl::after{content:"";flex:1;height:1px;background:rgba(255,255,255,.06);}
+.grid{display:grid;grid-template-columns:repeat(4,1fr);gap:7px;margin-bottom:14px;}
+@media(min-width:500px){.grid{grid-template-columns:repeat(5,1fr);}}
+@media(min-width:680px){.grid{grid-template-columns:repeat(6,1fr);}}
+.card{border-radius:var(--r);display:flex;flex-direction:column;align-items:center;justify-content:flex-start;gap:5px;padding:9px 5px 8px;cursor:pointer;min-height:85px;position:relative;overflow:hidden;border:2px solid rgba(255,255,255,.04);transition:transform .12s;user-select:none;}
+.card::before{content:"";position:absolute;inset:0;background:linear-gradient(150deg,rgba(255,255,255,.09),transparent 55%);pointer-events:none;z-index:0;}
+.card:active{transform:scale(.87);}
+.card .ci2{font-size:2.1rem;line-height:1;z-index:1;flex-shrink:0;}
+.card .cp{width:50px;height:50px;border-radius:50%;object-fit:cover;border:3px solid rgba(255,255,255,.28);z-index:1;flex-shrink:0;}
+.card .lbl{font-size:.64rem;font-weight:800;text-align:center;line-height:1.28;max-width:78px;z-index:1;color:#fff;text-shadow:0 1px 5px rgba(0,0,0,.75);}
+.card .cam{position:absolute;bottom:4px;right:4px;background:rgba(0,0,0,.65);border-radius:50%;width:21px;height:21px;display:flex;align-items:center;justify-content:center;font-size:.62rem;z-index:2;border:1px solid rgba(255,255,255,.18);}
+.oui{background:linear-gradient(145deg,#145214,#2e7d32);border-color:#43a047 !important;box-shadow:0 4px 20px rgba(0,180,60,.4);}
+.non{background:linear-gradient(145deg,#6a0000,#b71c1c);border-color:#ef5350 !important;box-shadow:0 4px 20px rgba(240,50,50,.4);}
+.bleu{background:linear-gradient(145deg,#0a2240,#1565c0);box-shadow:0 4px 12px rgba(21,101,192,.3);}
+.violet{background:linear-gradient(145deg,#1e1045,#4527a0);box-shadow:0 4px 12px rgba(69,39,160,.3);}
+.orange{background:linear-gradient(145deg,#3a1000,#e65100);box-shadow:0 4px 12px rgba(230,81,0,.3);}
+.vert{background:linear-gradient(145deg,#0e2e10,#2e7d32);box-shadow:0 4px 12px rgba(46,125,50,.3);}
+.rose{background:linear-gradient(145deg,#3a0025,#880e4f);box-shadow:0 4px 12px rgba(136,14,79,.3);}
+.cyan{background:linear-gradient(145deg,#002528,#00838f);box-shadow:0 4px 12px rgba(0,131,143,.3);}
+.jaune{background:linear-gradient(145deg,#2e2200,#f57f17);box-shadow:0 4px 12px rgba(245,127,23,.3);}
+.gris{background:linear-gradient(145deg,#141e22,#37474f);box-shadow:0 4px 12px rgba(55,71,79,.3);}
+@keyframes rpl{from{transform:scale(0);opacity:.55}to{transform:scale(4.5);opacity:0}}
+.rpl{position:absolute;border-radius:50%;width:48px;height:48px;background:rgba(255,255,255,.22);animation:rpl .48s ease-out forwards;pointer-events:none;z-index:0;}
+#modal{display:none;position:fixed;inset:0;background:rgba(0,0,0,.88);z-index:200;align-items:center;justify-content:center;}
+#modal.show{display:flex;}
+#mbox{background:#161b22;border-radius:22px;padding:26px 22px;width:290px;max-width:90vw;text-align:center;border:1px solid rgba(255,255,255,.1);}
+#mbox h3{color:#fff;font-size:1rem;margin-bottom:5px;}
+#mbox p{color:var(--text2);font-size:.78rem;margin-bottom:14px;line-height:1.4;}
+#mpreview{width:86px;height:86px;border-radius:50%;object-fit:cover;border:3px solid #2196f3;margin:0 auto 13px;display:block;background:var(--s2);}
+#mfile{display:none;}
+.mb{width:100%;padding:11px;border:none;border-radius:13px;font-size:.85rem;font-weight:800;cursor:pointer;margin-bottom:7px;}
+.mb.ok{background:#2196f3;color:#fff;}
+.mb.ko{background:var(--s2);color:var(--text2);}
+#toast{position:fixed;bottom:24px;left:50%;transform:translateX(-50%) translateY(80px);background:rgba(33,150,243,.95);color:#fff;border-radius:30px;padding:9px 22px;font-size:.82rem;font-weight:700;transition:transform .3s cubic-bezier(.34,1.56,.64,1);z-index:300;pointer-events:none;white-space:nowrap;}
+#toast.show{transform:translateX(-50%) translateY(0);}
+</style>
+</head>
+<body>
+<div id="app">
+  <div id="phrase-area">
+    <div id="phrase-scroll">
+      <div class="empty-hint"><span class="eh-icon">💬</span>Appuie sur les images pour parler…</div>
+    </div>
+    <div id="phrase-btns">
+      <button id="btn-say" onclick="speakPhrase()">🔊 Dire ma phrase</button>
+      <button class="xbtn" onclick="removeLastWord()">⌫</button>
+      <button class="xbtn" onclick="clearPhrase()">✕</button>
+    </div>
+  </div>
+  <div id="cat-nav"></div>
+  <div id="grid-wrap"><div id="grid-content"></div></div>
+</div>
+
+<div id="modal">
+  <div id="mbox">
+    <h3 id="mtitle">Ajouter une photo</h3>
+    <p>Choisis une vraie photo depuis ta galerie 📸</p>
+    <img id="mpreview" src="" alt="">
+    <input type="file" id="mfile" accept="image/*">
+    <button class="mb ok" onclick="document.getElementById('mfile').click()">📷 Choisir une photo</button>
+    <button class="mb ko" onclick="closeModal()">Annuler</button>
+  </div>
+</div>
+<div id="toast"></div>
+
+<script>
+// ════ PHOTOS ════
+const photos=JSON.parse(localStorage.getItem("caa_ph")||"{}");
+function savePh(){localStorage.setItem("caa_ph",JSON.stringify(photos));}
+let mKey=null;
+function openModal(key,label,e){
+  e.stopPropagation();mKey=key;
+  document.getElementById("mtitle").textContent="Photo de "+label;
+  document.getElementById("mpreview").src=photos[key]||"";
+  document.getElementById("modal").classList.add("show");
+}
+function closeModal(){document.getElementById("modal").classList.remove("show");mKey=null;}
+document.getElementById("mfile").addEventListener("change",function(){
+  if(!this.files[0]||!mKey)return;
+  const rd=new FileReader();
+  rd.onload=ev=>{photos[mKey]=ev.target.result;savePh();document.getElementById("mpreview").src=ev.target.result;toast("Photo ajoutée ✅");setTimeout(()=>{closeModal();showCat(curCat);},400);};
+  rd.readAsDataURL(this.files[0]);
+});
+document.getElementById("modal").onclick=e=>{if(e.target===document.getElementById("modal"))closeModal();};
+
+// ════ TOAST ════
+let toastT=null;
+function toast(msg){const el=document.getElementById("toast");el.textContent=msg;el.classList.add("show");clearTimeout(toastT);toastT=setTimeout(()=>el.classList.remove("show"),2200);}
+
+// ════ VOIX — Azure Neural TTS fr-FR-HenriNeural ════
+// Voix homme française ultra-naturelle (Microsoft Azure)
+// Gratuit : 500 000 caractères/mois sans carte bancaire
+// → speech.microsoft.com pour obtenir ta clé si besoin
+const AZURE_KEY    = "";           // Laisse vide = voix navigateur propre
+const AZURE_REGION = "francecentral";
+const AZURE_VOICE  = "fr-FR-HenriNeural"; // Homme français, doux et clair
+
+let currentAudio = null;
+
+async function speak(text, vol){
+  if(!text) return;
+  // Stop son précédent
+  if(currentAudio){currentAudio.pause();currentAudio=null;}
+  if(window.speechSynthesis) speechSynthesis.cancel();
+
+  // ── Azure Neural TTS (si clé dispo) ──
+  if(AZURE_KEY.trim()){
+    try{
+      // Étape 1 : token
+      const tokenRes = await fetch(
+        "https://"+AZURE_REGION+".api.cognitive.microsoft.com/sts/v1.0/issueToken",
+        {method:"POST", headers:{"Ocp-Apim-Subscription-Key":AZURE_KEY}}
+      );
+      if(tokenRes.ok){
+        const token = await tokenRes.text();
+        const ssml = '<speak version="1.0" xml:lang="fr-FR"><voice name="'+AZURE_VOICE+'">'
+          +'<prosody rate="-10%" pitch="-5%">'+text+'</prosody></voice></speak>';
+        const audioRes = await fetch(
+          "https://"+AZURE_REGION+".tts.speech.microsoft.com/cognitiveservices/v1",
+          {method:"POST", headers:{
+            "Authorization":"Bearer "+token,
+            "Content-Type":"application/ssml+xml",
+            "X-Microsoft-OutputFormat":"audio-24khz-48kbitrate-mono-mp3"
+          }, body:ssml}
+        );
+        if(audioRes.ok){
+          const blob = await audioRes.blob();
+          const url  = URL.createObjectURL(blob);
+          const a    = new Audio(url);
+          a.volume   = vol;
+          currentAudio = a;
+          a.onended  = ()=>URL.revokeObjectURL(url);
+          await a.play(); return;
+        }
+      }
+    }catch(e){}
+  }
+
+  // ── Voix navigateur propre (sans API) ──
+  // Utilise la voix FR la plus naturelle disponible sur l'appareil
+  if(!window.speechSynthesis) return;
+
+  function doSpeak(){
+    const vs = speechSynthesis.getVoices();
+    // Ordre de préférence : voix les plus naturelles en FR
+    const pref = [
+      "Microsoft Henri Online (Natural) - French (France)",
+      "Microsoft Guillaume Online (Natural) - French (France)",
+      "Google français",
+      "Thomas",         // macOS — très naturelle
+      "Microsoft Paul Online",
+      "Romain",
+      "fr-FR",
+    ];
+    let best = null;
+    for(const p of pref){
+      const v = vs.find(v=>v.name===p || v.name.includes(p) || v.lang===p);
+      if(v){best=v;break;}
+    }
+    if(!best) best = vs.find(v=>v.lang&&v.lang.startsWith("fr")) || vs[0];
+
+    const u    = new SpeechSynthesisUtterance(text);
+    u.lang     = "fr-FR";
+    u.voice    = best || null;
+    u.rate     = 0.85;   // rythme lent et clair
+    u.pitch    = 0.90;   // légèrement grave, masculin
+    u.volume   = vol;
+    speechSynthesis.speak(u);
+  }
+
+  const vs = speechSynthesis.getVoices();
+  if(vs.length > 0) doSpeak();
+  else { speechSynthesis.onvoiceschanged = ()=>{doSpeak(); speechSynthesis.onvoiceschanged=null;}; }
+}
+if(window.speechSynthesis) speechSynthesis.getVoices();
+
+// ════ DONNÉES ════
+const CATS=[
+  {id:"base",label:"Essentiels",icon:"💬",secs:[
+    {t:"OUI & NON",items:[
+      {i:"✅",l:"OUI",s:"Oui",c:"oui"},
+      {i:"❌",l:"NON",s:"Non",c:"non"},
+      {i:"👍",l:"C'est bien",s:"C'est bien",c:"oui"},
+      {i:"👎",l:"Pas bien",s:"C'est pas bien",c:"non"},
+      {i:"😊",l:"J'aime",s:"J'aime",c:"oui"},
+      {i:"😒",l:"J'aime pas",s:"J'aime pas",c:"non"},
+      {i:"🎉",l:"Super !",s:"Super !",c:"oui"},
+      {i:"😭",l:"Arrête !",s:"Arrête",c:"non"},
+    ]},
+    {t:"Mots essentiels",items:[
+      {i:"💬",l:"Je veux",s:"Je veux",c:"bleu"},
+      {i:"🚫",l:"Je veux pas",s:"Je veux pas",c:"non"},
+      {i:"🙏",l:"S'il te plaît",s:"S'il te plaît",c:"violet"},
+      {i:"😊",l:"Merci",s:"Merci",c:"oui"},
+      {i:"🆘",l:"Aide-moi",s:"Aide-moi",c:"orange"},
+      {i:"🛑",l:"Stop",s:"Stop",c:"non"},
+      {i:"➕",l:"Encore",s:"Encore",c:"cyan"},
+      {i:"🔚",l:"C'est fini",s:"C'est fini",c:"gris"},
+    ]}
+  ]},
+  {id:"besoins",label:"Besoins",icon:"🧡",secs:[
+    {t:"Ce dont j'ai besoin",items:[
+      {i:"🍎",l:"Manger",s:"Je veux manger",c:"oui"},
+      {i:"💧",l:"Boire",s:"Je veux boire",c:"bleu"},
+      {i:"🚽",l:"Toilettes",s:"Je veux aller aux toilettes",c:"bleu"},
+      {i:"😴",l:"Dormir",s:"Je veux dormir",c:"violet"},
+      {i:"🤗",l:"Câlin",s:"Je veux un câlin",c:"rose"},
+      {i:"🤕",l:"J'ai mal",s:"J'ai mal",c:"non"},
+      {i:"🤒",l:"Malade",s:"Je suis malade",c:"non"},
+      {i:"🧥",l:"J'ai froid",s:"J'ai froid",c:"bleu"},
+      {i:"🌡️",l:"J'ai chaud",s:"J'ai chaud",c:"orange"},
+      {i:"😩",l:"Fatigué",s:"Je suis fatigué",c:"gris"},
+      {i:"🔇",l:"Trop bruyant",s:"C'est trop bruyant",c:"non"},
+      {i:"🛁",l:"Se laver",s:"Je veux me laver",c:"cyan"},
+    ]}
+  ]},
+  {id:"emo",label:"Émotions",icon:"😊",secs:[
+    {t:"Comment je me sens",items:[
+      {i:"😄",l:"Heureux",s:"Je suis heureux",c:"oui"},
+      {i:"😢",l:"Triste",s:"Je suis triste",c:"bleu"},
+      {i:"😠",l:"En colère",s:"Je suis en colère",c:"non"},
+      {i:"😨",l:"J'ai peur",s:"J'ai peur",c:"violet"},
+      {i:"😌",l:"Calme",s:"Je suis calme",c:"oui"},
+      {i:"🤩",l:"Excité",s:"Je suis excité",c:"jaune"},
+      {i:"😒",l:"Ennuyé",s:"Je m'ennuie",c:"gris"},
+      {i:"😓",l:"Stressé",s:"Je suis stressé",c:"orange"},
+      {i:"🥰",l:"Je t'aime",s:"Je t'aime",c:"rose"},
+      {i:"😮",l:"Surpris",s:"Je suis surpris",c:"jaune"},
+      {i:"😔",l:"Déçu",s:"Je suis déçu",c:"gris"},
+      {i:"🤗",l:"Je vais bien",s:"Je vais bien",c:"oui"},
+    ]}
+  ]},
+  {id:"famille",label:"Famille",icon:"👨‍👩‍👧",secs:[
+    {t:"Appuie sur 📷 pour ajouter une vraie photo",items:[
+      {i:"🙋",l:"Moi",s:"moi",c:"violet",pk:"moi"},
+      {i:"👨",l:"Papa",s:"Papa",c:"bleu",pk:"papa"},
+      {i:"👩",l:"Maman",s:"Maman",c:"rose",pk:"maman"},
+      {i:"👧",l:"Ma sœur",s:"ma sœur",c:"rose",pk:"soeur"},
+      {i:"👦",l:"Mon frère",s:"mon frère",c:"bleu",pk:"frere"},
+      {i:"👴",l:"Grand-père",s:"grand-père",c:"bleu",pk:"gpe"},
+      {i:"👵",l:"Grand-mère",s:"grand-mère",c:"rose",pk:"gme"},
+      {i:"👩‍🏫",l:"Maîtresse",s:"la maîtresse",c:"orange",pk:"mait"},
+      {i:"👫",l:"Mon ami",s:"mon ami",c:"vert",pk:"ami"},
+      {i:"🐕",l:"Le chien",s:"le chien",c:"jaune",pk:"chien"},
+      {i:"🐈",l:"Le chat",s:"le chat",c:"jaune",pk:"chat"},
+      {i:"👨‍⚕️",l:"Médecin",s:"le médecin",c:"cyan",pk:"med"},
+    ]}
+  ]},
+  {id:"food",label:"Nourriture",icon:"🍕",secs:[
+    {t:"Manger",items:[
+      {i:"🍎",l:"Pomme",s:"une pomme",c:"vert"},
+      {i:"🍌",l:"Banane",s:"une banane",c:"jaune"},
+      {i:"🍓",l:"Fraise",s:"des fraises",c:"rose"},
+      {i:"🍞",l:"Pain",s:"du pain",c:"jaune"},
+      {i:"🧀",l:"Fromage",s:"du fromage",c:"jaune"},
+      {i:"🥚",l:"Oeuf",s:"un oeuf",c:"jaune"},
+      {i:"🍕",l:"Pizza",s:"de la pizza",c:"orange"},
+      {i:"🍝",l:"Pâtes",s:"des pâtes",c:"orange"},
+      {i:"🍗",l:"Poulet",s:"du poulet",c:"orange"},
+      {i:"🍫",l:"Chocolat",s:"du chocolat",c:"rose"},
+      {i:"🍦",l:"Glace",s:"une glace",c:"bleu"},
+      {i:"🍰",l:"Gâteau",s:"un gâteau",c:"rose"},
+    ]},
+    {t:"Boire",items:[
+      {i:"💧",l:"Eau",s:"de l'eau",c:"bleu"},
+      {i:"🥛",l:"Lait",s:"du lait",c:"bleu"},
+      {i:"🧃",l:"Jus de fruit",s:"du jus de fruit",c:"orange"},
+      {i:"🥤",l:"Soda",s:"un soda",c:"cyan"},
+    ]}
+  ]},
+  {id:"act",label:"Activités",icon:"🎮",secs:[
+    {t:"Ce que je veux faire",items:[
+      {i:"🎮",l:"Jeux vidéo",s:"Je veux jouer aux jeux vidéo",c:"violet"},
+      {i:"📺",l:"Télévision",s:"Je veux regarder la télé",c:"bleu"},
+      {i:"🎵",l:"Musique",s:"Je veux écouter de la musique",c:"cyan"},
+      {i:"🎨",l:"Dessiner",s:"Je veux dessiner",c:"orange"},
+      {i:"📚",l:"Livre",s:"Je veux lire un livre",c:"vert"},
+      {i:"🧩",l:"Puzzle",s:"Je veux faire un puzzle",c:"jaune"},
+      {i:"⚽",l:"Football",s:"Je veux jouer au foot",c:"vert"},
+      {i:"🚴",l:"Vélo",s:"Je veux faire du vélo",c:"vert"},
+      {i:"🏊",l:"Nager",s:"Je veux nager",c:"bleu"},
+      {i:"🌳",l:"Dehors",s:"Je veux aller dehors",c:"vert"},
+      {i:"🤸",l:"Bouger",s:"Je veux bouger",c:"oui"},
+      {i:"😴",l:"Me reposer",s:"Je veux me reposer",c:"gris"},
+    ]}
+  ]},
+  {id:"lieux",label:"Lieux",icon:"🏠",secs:[
+    {t:"Où je veux aller",items:[
+      {i:"🏠",l:"Maison",s:"à la maison",c:"orange"},
+      {i:"🛏️",l:"Ma chambre",s:"dans ma chambre",c:"violet"},
+      {i:"🍽️",l:"Cuisine",s:"dans la cuisine",c:"orange"},
+      {i:"🛁",l:"Salle de bain",s:"dans la salle de bain",c:"cyan"},
+      {i:"🚽",l:"Toilettes",s:"aux toilettes",c:"bleu"},
+      {i:"🏫",l:"École",s:"à l'école",c:"bleu"},
+      {i:"🌳",l:"Parc",s:"au parc",c:"vert"},
+      {i:"🛒",l:"Magasin",s:"au magasin",c:"jaune"},
+      {i:"🏥",l:"Médecin",s:"chez le médecin",c:"cyan"},
+      {i:"🚗",l:"Voiture",s:"dans la voiture",c:"gris"},
+      {i:"🏊",l:"Piscine",s:"à la piscine",c:"bleu"},
+      {i:"🍕",l:"Restaurant",s:"au restaurant",c:"orange"},
+    ]}
+  ]},
+  {id:"day",label:"Ma journée",icon:"📅",secs:[
+    {t:"Les étapes de ma journée",items:[
+      {i:"🌅",l:"Se lever",s:"se lever",c:"jaune"},
+      {i:"👕",l:"S'habiller",s:"s'habiller",c:"bleu"},
+      {i:"🦷",l:"Dents",s:"se laver les dents",c:"cyan"},
+      {i:"🍳",l:"Petit déj.",s:"le petit déjeuner",c:"orange"},
+      {i:"🎒",l:"École",s:"aller à l'école",c:"bleu"},
+      {i:"🍽️",l:"Déjeuner",s:"déjeuner",c:"orange"},
+      {i:"🎨",l:"Activité",s:"une activité",c:"violet"},
+      {i:"🍎",l:"Goûter",s:"le goûter",c:"vert"},
+      {i:"🛁",l:"Bain",s:"le bain",c:"cyan"},
+      {i:"📖",l:"Histoire",s:"une histoire",c:"violet"},
+      {i:"🌙",l:"Dodo",s:"aller dormir",c:"violet"},
+      {i:"⭐",l:"Bravo !",s:"Bravo !",c:"oui"},
+    ]}
+  ]},
+];
+
+// ════ ÉTAT ════
+let curCat="base", phrase=[];
+
+// ════ INIT ════
+function init(){
+  const nav=document.getElementById("cat-nav");
+  CATS.forEach(cat=>{
+    const t=document.createElement("div");
+    t.className="tab"+(cat.id===curCat?" active":"");
+    t.dataset.id=cat.id;
+    t.innerHTML='<span class="ti">'+cat.icon+'</span>'+cat.label;
+    t.onclick=()=>showCat(cat.id);
+    nav.appendChild(t);
+  });
+  showCat("base");
+}
+
+function showCat(id){
+  curCat=id;
+  document.querySelectorAll(".tab").forEach(t=>t.classList.toggle("active",t.dataset.id===id));
+  const cat=CATS.find(c=>c.id===id);
+  const gc=document.getElementById("grid-content");gc.innerHTML="";
+  cat.secs.forEach(sec=>{
+    const sl=document.createElement("div");sl.className="sec-lbl";sl.textContent=sec.t;gc.appendChild(sl);
+    const g=document.createElement("div");g.className="grid";
+    sec.items.forEach(item=>{
+      const card=document.createElement("div");
+      card.className="card "+(item.c||"bleu");
+      const hasPic=item.pk&&photos[item.pk];
+      if(item.pk){
+        card.innerHTML=hasPic
+          ?'<img class="cp" src="'+photos[item.pk]+'" alt="'+item.l+'"><span class="lbl">'+item.l+'</span><div class="cam">✏️</div>'
+          :'<span class="ci2">'+item.i+'</span><span class="lbl">'+item.l+'</span><div class="cam">📷</div>';
+        card.querySelector(".cam").onclick=e=>openModal(item.pk,item.l,e);
+      }else{
+        card.innerHTML='<span class="ci2">'+item.i+'</span><span class="lbl">'+item.l+'</span>';
+      }
+      card.onclick=e=>{
+        if(e.target.classList.contains("cam"))return;
+        doRipple(card,e);
+        addWord(item,hasPic?photos[item.pk]:null);
+      };
+      g.appendChild(card);
+    });
+    gc.appendChild(g);
+  });
+  document.getElementById("grid-wrap").scrollTop=0;
+}
+
+// ════ PHRASE ════
+function addWord(item,pic){phrase.push({...item,pic});renderPhrase();speak(item.s,.7);}
+function removeLastWord(){if(phrase.length){phrase.pop();renderPhrase();}}
+function clearPhrase(){phrase=[];renderPhrase();}
+function renderPhrase(){
+  const sc=document.getElementById("phrase-scroll");
+  if(!phrase.length){sc.innerHTML='<div class="empty-hint"><span class="eh-icon">💬</span>Appuie sur les images pour parler…</div>';return;}
+  sc.innerHTML="";
+  phrase.forEach((item,i)=>{
+    const ch=document.createElement("div");ch.className="p-chip";
+    ch.innerHTML=item.pic
+      ?'<img class="ci ci-img" src="'+item.pic+'" alt="'+item.l+'"><span class="cl">'+item.l+'</span>'
+      :'<span class="ci">'+item.i+'</span><span class="cl">'+item.l+'</span>';
+    ch.onclick=()=>{phrase.splice(i,1);renderPhrase();};
+    sc.appendChild(ch);
+  });
+  sc.scrollLeft=sc.scrollWidth;
+}
+function speakPhrase(){
+  if(!phrase.length){toast("Aucun mot 💬");return;}
+  speak(phrase.map(p=>p.s).join(" "),1);
+}
+
+// ════ RIPPLE ════
+function doRipple(el,e){
+  const r=document.createElement("div");r.className="rpl";
+  const rect=el.getBoundingClientRect();
+  r.style.left=((e.clientX||rect.left+rect.width/2)-rect.left-24)+"px";
+  r.style.top=((e.clientY||rect.top+rect.height/2)-rect.top-24)+"px";
+  el.appendChild(r);setTimeout(()=>r.remove(),480);
+}
+
+init();
+</script>
+</body>
+</html>
